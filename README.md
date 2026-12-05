@@ -49,7 +49,9 @@ On first run the app creates:
 Replace the entries with your own directories (the empty string is a placeholder
 and is ignored). Use the tray menu → **Open settings file** to edit it. Changes
 take effect the next time the menu appears (or immediately via **Reload settings**).
-Only destinations that currently exist are shown in the menu.
+Only destinations that currently exist are shown in the menu, and the folder the
+copied items already live in is left out. Per-item errors are also appended to
+`%APPDATA%\PasteAtCursor\errors.log`.
 
 ## Command-line options
 
@@ -62,7 +64,7 @@ Only destinations that currently exist are shown in the menu.
 
 ## Build and run
 
-Requires the .NET 6+ SDK on Windows.
+Requires the .NET 8 SDK on Windows (targets `net8.0-windows`).
 
 ```
 dotnet run -c Release
@@ -89,11 +91,9 @@ for **Reload settings**, **Open settings file**, and **Exit**.
 
 ## Roadmap
 
-- [ ] Custom tray icon and single-instance guard (mutex) so only one copy runs.
+- [ ] Custom tray icon.
 - [ ] Per-destination copy/move preference instead of relying solely on the
       clipboard's drop effect.
 - [ ] Keyboard shortcut to open the destination menu without copying first.
 - [ ] Recent-destinations section pinned to the top of the menu.
-- [ ] Optional log file for paste history and errors
-      (`%APPDATA%\PasteAtCursor\paste.log`).
 - [ ] Installer / winget manifest for easier distribution.
