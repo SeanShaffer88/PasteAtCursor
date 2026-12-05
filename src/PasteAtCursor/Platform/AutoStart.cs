@@ -1,7 +1,8 @@
 using Microsoft.Win32;
 
-namespace ClipboardPasteTool;
+namespace PasteAtCursor.Platform;
 
+/// <summary>Per-user "start with Windows" via HKCU\...\Run (the same value the installer writes).</summary>
 public static class AutoStart
 {
     private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";

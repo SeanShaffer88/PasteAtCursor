@@ -9,8 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="../../PasteEngine.cs" Link="App/PasteEngine.cs" />
-    <Compile Include="../../Settings.cs" Link="App/Settings.cs" />
+    <Compile Include="../../src/PasteAtCursor/Core/**/*.cs" LinkBase="Core" />
   </ItemGroup>
 
   <ItemGroup>
