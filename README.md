@@ -18,7 +18,7 @@ Get the latest version from the [Releases page](https://github.com/SeanShaffer88
 ## Getting started
 
 1. **Start PasteAtCursor.** It runs quietly in the system tray (the little icons near the clock). There's no window.
-2. **Tell it your folders.** Right-click the tray icon and choose **Open settings file**. Add the folders you paste into most often, then save the file. (See [Choosing your folders](#choosing-your-folders) below.)
+2. **Tell it your folders.** Right-click the tray icon and choose **Add folder…**, then pick the folders you paste into most often. (Or edit the settings file by hand — see [Choosing your folders](#choosing-your-folders) below.)
 3. **Copy some files** in File Explorer, the usual way (Ctrl+C or right-click → Copy).
 4. **A menu appears at your mouse.** Click a folder. That's it: your files are copied there.
 
@@ -28,7 +28,9 @@ Copying text or pictures doesn't do anything. The menu only appears when you cop
 
 ## Choosing your folders
 
-Your list of folders lives in a small settings file. Right-click the tray icon → **Open settings file** to edit it. It looks like this:
+The easiest way: right-click the tray icon → **Add folder…**, pick a folder, and it's added to your list. You can add as many as you like, and the menu shows them next time you copy files.
+
+Your list of folders also lives in a small settings file, if you prefer to edit it by hand. Right-click the tray icon → **Open settings file** to edit it. It looks like this:
 
 ```jsonc
 {
@@ -79,7 +81,7 @@ You can also right-click files and choose **Send To → PasteAtCursor** to get t
 
 Right-click the PasteAtCursor icon in the tray for:
 
-- **Open settings file** and **Reload settings**
+- **Add folder…** to put another folder in the menu, **Open settings file** and **Reload settings**
 - **Show hidden destinations**
 - **Add to Send To menu**
 - **Start with Windows**: start PasteAtCursor automatically when you sign in

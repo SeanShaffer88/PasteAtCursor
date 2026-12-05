@@ -365,6 +365,7 @@ public sealed class TrayApp : Form
     {
         var menu = new ContextMenuStrip();
         menu.Items.Add(_cancelItem);
+        menu.Items.Add("Add folder\u2026", null, (_, _) => AddFolder());
         menu.Items.Add("Open settings file", null, (_, _) => OpenSettingsFile());
         menu.Items.Add("Reload settings", null, (_, _) => ReloadSettings());
         menu.Items.Add(_showHiddenItem);
@@ -419,6 +420,45 @@ public sealed class TrayApp : Form
             Balloon("Check settings.json", warning + " Click to open it.", true, OpenSettingsFile);
         }
         return true;
+    }
+
+    /// <summary>Tray menu: pick a folder in a dialog and add it to settings.json.</summary>
+    void AddFolder()
+    {
+        SettingsStore.Load(); // creates it on first use
+        using var dialog = new FolderBrowserDialog
+        {
+            Description = "Choose a folder to add to the paste menu",
+            UseDescriptionForTitle = true
+        };
+        var (settings, _) = SettingsStore.Load();
+        var startAt = settings.Destinations.Select(d => d.Path).FirstOrDefault(Directory.Exists);
+        if (startAt is not null)
+        {
+            dialog.SelectedPath = startAt;
+        }
+        if (dialog.ShowDialog(this) != DialogResult.OK)
+        {
+            return;
+        }
+        var folder = dialog.SelectedPath;
+        var (result, detail) = SettingsEditor.AddFolder(folder, settingsPath: AppPaths.SettingsFile);
+        switch (result)
+        {
+            case AddFolderResult.Added:
+                Balloon("PasteAtCursor", $"Added {folder}. It appears in the menu the next time you copy files.", false);
+                break;
+            case AddFolderResult.AlreadyListed:
+                Balloon("PasteAtCursor", $"{folder} is already in your folders.", false);
+                break;
+            case AddFolderResult.InvalidFile:
+                Balloon("Check settings.json", detail ?? "settings.json has an error.", true, OpenSettingsFile);
+                break;
+            default:
+                Log.Error($"Couldn't add {folder} to settings.json: {detail}");
+                Balloon("PasteAtCursor", $"Couldn't add the folder: {detail}", true, OpenSettingsFile);
+                break;
+        }
     }
 
     void OpenSettingsFile()
