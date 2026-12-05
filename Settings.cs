@@ -32,21 +32,24 @@ public sealed class Settings
                 CreateDefaultFile();
             }
 
-            var json = File.ReadAllText(SettingsFilePath);
-            var settings = JsonSerializer.Deserialize<Settings>(json, ReadOptions) ?? new Settings();
-
-            settings.Destinations = settings.Destinations
-                .Where(d => !string.IsNullOrWhiteSpace(d))
-                .Select(d => d.Trim().TrimEnd('\\', '/'))
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToList();
-
-            return settings;
+            return Parse(File.ReadAllText(SettingsFilePath));
         }
         catch
         {
             return new Settings();
         }
+    }
+
+    /// <summary>Parses settings JSON and normalizes destinations (drops blanks, trailing slashes, duplicates).</summary>
+    public static Settings Parse(string json)
+    {
+        var settings = JsonSerializer.Deserialize<Settings>(json, ReadOptions) ?? new Settings();
+        settings.Destinations = (settings.Destinations ?? new List<string>())
+            .Where(d => !string.IsNullOrWhiteSpace(d))
+            .Select(d => d.Trim().TrimEnd('\\', '/'))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        return settings;
     }
 
     private static void CreateDefaultFile()

@@ -1,0 +1,102 @@
+name: Release
+
+# Push a tag like v1.2.3 to build, test and publish a GitHub release with
+# the installer and a portable zip. Run manually, or on a PR touching packaging,
+# to build artifacts only (no release is created).
+on:
+  push:
+    tags: ['v*.*.*']
+  pull_request:
+    paths:
+      - 'installer/**'
+      - '.github/workflows/release.yml'
+      - 'ClipboardPasteTool.csproj'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version for a test build (no release is created)'
+        required: true
+        default: '0.0.0-dev'
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Test
+        run: dotnet test tests/PasteAtCursor.Tests -c Release --logger "console;verbosity=normal"
+
+  build:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Resolve version
+        id: ver
+        shell: pwsh
+        run: |
+          if ("${{ github.event_name }}" -eq "push") { $v = "${{ github.ref_name }}".TrimStart('v') }
+          elseif ("${{ github.event_name }}" -eq "workflow_dispatch") { $v = "${{ inputs.version }}" }
+          else { $v = "0.0.0-pr${{ github.event.pull_request.number }}" }
+          # Assembly versions must be numeric; strip any prerelease suffix for them.
+          $numeric = ($v -split '-')[0]
+          "version=$v" >> $env:GITHUB_OUTPUT
+          "numeric=$numeric" >> $env:GITHUB_OUTPUT
+
+      - name: Publish (self-contained, single file)
+        run: >
+          dotnet publish ClipboardPasteTool.csproj -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none
+          -p:Version=${{ steps.ver.outputs.version }}
+          -p:AssemblyVersion=${{ steps.ver.outputs.numeric }}.0
+          -p:FileVersion=${{ steps.ver.outputs.numeric }}.0
+          -o publish
+
+      - name: Portable zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path publish\* -DestinationPath "dist\PasteAtCursor-${{ steps.ver.outputs.version }}-win-x64-portable.zip"
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) {
+            $default = "${env:ProgramFiles(x86)}\Inno Setup 6"
+            if (-not (Test-Path "$default\ISCC.exe")) { choco install innosetup -y --no-progress }
+            $env:PATH = "$default;$env:PATH"
+          }
+          iscc /DAppVersion=${{ steps.ver.outputs.version }} /DSourceDir="$PWD\publish" /DOutputDir="$PWD\dist" installer\PasteAtCursor.iss
+
+      - name: Checksums
+        shell: pwsh
+        run: |
+          Get-ChildItem dist -File | ForEach-Object {
+            "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name
+          } | Set-Content dist\SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PasteAtCursor-${{ steps.ver.outputs.version }}
+          path: dist/*
+
+      - name: Create GitHub release
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $ghArgs = @("${{ github.ref_name }}") + (Get-ChildItem dist -File).FullName
+          $ghArgs += @("--title", "PasteAtCursor ${{ steps.ver.outputs.version }}", "--generate-notes")
+          if ("${{ steps.ver.outputs.version }}" -like '*-*') { $ghArgs += "--prerelease" }
+          gh release create @args
