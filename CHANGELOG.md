@@ -5,6 +5,8 @@ The release workflow copies the section matching the tag into the GitHub release
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-05
+
 - **Add folder…** in the tray menu: pick a folder in a dialog and it's added to settings.json for you. The file's comments and formatting are kept, duplicates are reported, and a settings file with errors is never touched.
 
 ## [1.0.0]
