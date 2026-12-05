@@ -12,10 +12,14 @@ namespace ClipboardPasteTool;
 internal static class Program
 {
     [STAThread]
-    private static void Main()
+    private static void Main(string[] args)
     {
         ApplicationConfiguration.Initialize();
-        Application.Run(new TrayApplicationContext());
+        var startMinimized = args.Any(a =>
+            string.Equals(a, "--minimized", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(a, "-m", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(a, "/minimized", StringComparison.OrdinalIgnoreCase));
+        Application.Run(new TrayApplicationContext(startMinimized));
     }
 }
 
@@ -23,9 +27,9 @@ internal sealed class TrayApplicationContext : ApplicationContext
 {
     private readonly ClipboardListenerForm _listenerForm;
 
-    public TrayApplicationContext()
+    public TrayApplicationContext(bool startMinimized)
     {
-        _listenerForm = new ClipboardListenerForm();
+        _listenerForm = new ClipboardListenerForm(startMinimized);
         _ = _listenerForm.Handle;
     }
 

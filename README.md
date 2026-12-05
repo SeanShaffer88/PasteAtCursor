@@ -40,6 +40,12 @@ Replace the entries with your own directories (the empty string is a placeholder
 and is ignored). Use the tray menu → **Open settings file** to edit it. Changes
 take effect the next time the menu appears (or immediately via **Reload settings**).
 
+## Command-line options
+
+- `--minimized` (aliases `-m`, `/minimized`): start silently in the tray without the
+  startup notification balloon. The app is tray-only either way; the flag only
+  suppresses the "running in the tray" balloon shown on launch.
+
 ## Build and run
 
 Requires the .NET 6+ SDK on Windows.
