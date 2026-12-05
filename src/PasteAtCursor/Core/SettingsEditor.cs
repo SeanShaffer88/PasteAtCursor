@@ -71,16 +71,15 @@ public static class SettingsEditor
         }
 
         var dest = props.LastOrDefault(p => string.Equals(p.Name, "destinations", StringComparison.OrdinalIgnoreCase));
-        if (dest is not null)
+        if (dest.Name is not null)
         {
-            var value = dest.Value;
-            if (text[value.ValueStart] == '[')
+            if (text[dest.ValueStart] == '[')
             {
-                return InsertIntoArray(text, value.ValueStart, value.ValueEnd, entry);
+                return InsertIntoArray(text, dest.ValueStart, dest.ValueEnd, entry);
             }
-            if (value.ValueEnd - value.ValueStart == 4 && text.AsSpan(value.ValueStart, 4).SequenceEqual("null"))
+            if (dest.ValueEnd - dest.ValueStart == 4 && text.AsSpan(dest.ValueStart, 4).SequenceEqual("null"))
             {
-                return text[..value.ValueStart] + "[ " + entry + " ]" + text[value.ValueEnd..];
+                return text[..dest.ValueStart] + "[ " + entry + " ]" + text[dest.ValueEnd..];
             }
             // Any other value here already failed Settings.Parse above.
             return null;
@@ -118,8 +117,8 @@ public static class SettingsEditor
         {
             // Empty array: stay on one line unless the brackets already span lines.
             var gap = text[(open + 1)..close];
-            var sep = gap.Contains('\n') ? "\n" + IndentOf(text, close) + "  " : "";
-            return text[..close] + sep + entry + text[close..];
+            var emptySep = gap.Contains('\n') ? "\n" + IndentOf(text, close) + "  " : "";
+            return text[..close] + emptySep + entry + text[close..];
         }
 
         var between = text[lastContentEnd..close];
