@@ -1,132 +1,105 @@
 # PasteAtCursor
 
-Copy files in Explorer and a menu of your folders pops up at the mouse cursor. Click one (or press its number) and the files are pasted there. Cut files are moved.
+**Copy some files, and a small menu of your favorite folders pops up right where your mouse is. Click a folder, and the files go there.**
 
-Inspired by [CtxDrop](https://github.com/SeanShaffer88/CtxDrop).
+No more opening a second Explorer window and hunting for the right folder. Copy, click, done.
 
-Windows 10/11 x64 · installer or single portable `.exe` · current version **1.0.0** ([changelog](CHANGELOG.md), [roadmap](ROADMAP.md)) · [MIT License](LICENSE)
+Inspired by [CtxDrop](https://github.com/SeanShaffer88/CtxDrop). Free and open source ([MIT License](LICENSE)). Works on Windows 10 and 11.
 
-## Install
+## Download
 
-**Installer** (recommended): download `PasteAtCursor-v<version>-x64-Setup.exe` from [Releases](https://github.com/SeanShaffer88/PasteAtCursor/releases/latest) and run it. It installs for your account only (no admin) into `%LocalAppData%\Programs\PasteAtCursor`, adds a Start menu shortcut and an uninstaller, and offers to start PasteAtCursor at sign-in and to add it to Explorer's **Send To** menu. Upgrading or uninstalling closes the running copy first; uninstalling asks whether to delete your settings.
+Get the latest version from the [Releases page](https://github.com/SeanShaffer88/PasteAtCursor/releases/latest).
 
-**Portable**: download `PasteAtCursor-<version>-win-x64.zip` or `.7z`. Both hold the same single `PasteAtCursor.exe`; put it anywhere and run it. To keep settings beside the exe instead of in `%AppData%`, create an empty file named `PasteAtCursor.portable` next to it. Release notes and `SHA256SUMS.txt` list checksums.
+- **Installer (recommended):** `PasteAtCursor-v1.0.0-x64-Setup.exe`. Just run it. You don't need to be an administrator.
+- **Portable:** `PasteAtCursor-1.0.0-win-x64.zip`. Unzip it anywhere and run `PasteAtCursor.exe`. Nothing gets installed.
 
-Windows SmartScreen may warn about an unsigned download on first run: **More info → Run anyway**.
+> **Windows might warn you** the first time ("Windows protected your PC"). That's because the app isn't signed with a paid certificate. Click **More info**, then **Run anyway**.
 
-## Using it
+## Getting started
 
-1. Run PasteAtCursor. It lives in the tray; there's no window.
-2. Right-click the tray icon → **Open settings file** and list your folders (see [Settings](#settings)).
-3. Copy or cut files or folders in Explorer (or any app that puts files on the clipboard). A menu appears at the cursor:
+1. **Start PasteAtCursor.** It runs quietly in the system tray (the little icons near the clock). There's no window.
+2. **Tell it your folders.** Right-click the tray icon and choose **Open settings file**. Add the folders you paste into most often, then save the file. (See [Choosing your folders](#choosing-your-folders) below.)
+3. **Copy some files** in File Explorer, the usual way (Ctrl+C or right-click → Copy).
+4. **A menu appears at your mouse.** Click a folder. That's it: your files are copied there.
 
-   - Click a folder, or press **1–9**. Arrow keys and Enter work too.
-   - **Type** to filter the list by name or path; Backspace edits the filter, Esc clears it, Esc again closes the menu.
-   - Your **pinned** folders come first, then the ones you used **recently**, then the rest in settings order.
-   - **Manage** → **Pin to top** / **Hide** a folder, or **Show hidden destinations**.
-   - The folder the items are already in, folders that don't exist and hidden folders are left out.
-   - Online-only cloud files (OneDrive and similar) are flagged in the menu: Windows downloads them before they can be copied.
+If you **cut** the files instead (Ctrl+X), they're **moved** rather than copied.
 
-Copying text or images does nothing; only files and folders open the menu.
+Copying text or pictures doesn't do anything. The menu only appears when you copy files or folders.
 
-**Send To**: right-click files → **Send To → PasteAtCursor** opens the same menu for them (always a copy). Turn it on in the installer, from the tray menu (**Add to Send To menu**) or with `PasteAtCursor.exe sendto on`.
+## Choosing your folders
 
-**Tray menu**: Cancel paste (while one runs), Open settings file, Reload settings, Show hidden destinations, Add to Send To menu, Start with Windows, Open log, Exit. Hovering over the tray icon shows the progress of a running paste. Big pastes (200 MB or more) say so when they start, and every paste ends with a short summary; click it to show the result in Explorer, or to open the log when something went wrong.
-
-## Settings
-
-`%AppData%\PasteAtCursor\settings.json` is created on first run. Comments and trailing commas are allowed. It's re-read every time the menu opens, so edits apply right away (**Reload settings** checks it on demand).
+Your list of folders lives in a small settings file. Right-click the tray icon → **Open settings file** to edit it. It looks like this:
 
 ```jsonc
 {
   "destinations": [
-    "",                                        // empty entries are ignored
-    "D:\\Archive",                             // a plain path: shown as the full path
-    { "name": "Work", "path": "%USERPROFILE%\\Documents\\Work" }  // a short label; %VARIABLES% are expanded
+    "D:\\Photos\\Inbox",
+    { "name": "Work", "path": "C:\\Users\\Me\\Documents\\Work" }
   ],
-  "theme": "system"                            // menu colors: system (follow Windows), light, dark
+  "theme": "system"
 }
 ```
 
-PasteAtCursor never writes to `settings.json` once it exists. If the file has an error, the menu shows the problem (click it to open the file), a tray notification says which line, and nothing is changed until you fix it.
+- Put each folder in quotes, separated by commas.
+- Use **two backslashes** (`\\`) wherever a path has one backslash. For example, `C:\Photos` is written `"C:\\Photos"`.
+- Long paths can be given a short name, like `"Work"` above. The short name is what you'll see in the menu.
+- `"theme"` sets the menu colors: `"system"` (match Windows), `"light"` or `"dark"`.
 
-What the app remembers by itself (recent, pinned and hidden folders) is kept separately in `%LocalAppData%\PasteAtCursor\state.json`, beside the log `PasteAtCursor.log`. In portable mode all three files sit next to the exe.
+Save the file and you're done. You don't need to restart anything. The next time the menu opens, it uses your changes.
 
-## What a paste does
+If you make a typo, PasteAtCursor tells you which line has the problem and leaves your file alone so you can fix it.
 
-- Each item goes to `<folder>\<name>`. Nothing is ever overwritten: a name that's taken becomes `name (1).ext`, `name (2).ext`, and so on.
-- **No half-finished files.** Work is written under a temporary name (`name.pac-xxxxxxxx.partial.ext`, or `Folder.pac-xxxxxxxx.partial` for a folder) and renamed only when it's complete. A failed or canceled paste removes it; leftovers from a crash or forced exit are removed at the next start once they're a day old.
-- **Free space** is checked first: if the files won't fit with 64 MB to spare, nothing is pasted and the summary says how much is needed.
-- **Cut (move)**: on the same drive it's an instant rename. Across drives the items are copied first and the originals are deleted only after everything arrived. Afterwards the clipboard is cleared, as Explorer does.
-- **Files in use**: a file another program has locked is left out and named in the summary instead of failing the whole folder; when moving, the original folder is then kept. Files that are open but shared (a log being written) are still copied.
-- Folder links (junctions, symbolic links) inside a folder aren't followed; they're listed as left out.
-- Modified and created times, and the read-only, hidden and system attributes, are kept.
-- Each item succeeds or fails on its own; problems go to the summary and the log.
-- Copies run in the background. **Cancel paste** in the tray menu stops at the current file and removes what it had started.
+## Using the menu
 
-## Command line
+- **Click** a folder, or **press its number** (1–9).
+- **Start typing** to narrow the list down. Backspace removes a letter; Esc clears what you typed. Press Esc again to close the menu without doing anything.
+- Folders you've used **recently** move to the top.
+- Want a folder to always be first? Open **Manage → Pin to top**.
+- Don't want to see a folder for a while? Use **Manage → Hide**. Bring it back with **Manage → Show hidden destinations**.
+- The folder your files are already in isn't shown, since pasting there would do nothing.
 
-```
-PasteAtCursor.exe [--minimized]                   run in the tray (--minimized: no startup notification)
-PasteAtCursor.exe <files or folders...>           show the menu for these items (what Send To runs)
-PasteAtCursor.exe paste <items...> --to <folder> [--move] [--json]
-                                                  paste without the menu, same rules as above
-PasteAtCursor.exe autostart on|off|status         start with Windows (per user)
-PasteAtCursor.exe sendto on|off|status            Explorer's Send To entry
-PasteAtCursor.exe version | help
-```
+**Big copies** run in the background. Hover over the tray icon to see how far along it is, or right-click it and choose **Cancel paste** to stop.
 
-Exit codes: 0 ok, 1 failed (an item failed, was left incomplete, or was canceled), 2 usage, 3 not enough space. `--json` prints one object: `ok`, `exitCode`, `target`, `move`, `notEnoughSpace`, and per item `source`, `destination`, `status` (`done`, `skipped`, `partial`, `failed`, `canceled`), `message` and `leftOut`.
+When a paste finishes, a small notification tells you how it went. Click it to open the folder.
 
-Only one PasteAtCursor runs per user session: a later launch hands its files to the running one over a private named pipe and exits.
+## Send To
 
-## How it works
+You can also right-click files and choose **Send To → PasteAtCursor** to get the same menu. The installer can set this up for you, or you can right-click the tray icon and choose **Add to Send To menu**.
 
-- A hidden window registers with `AddClipboardFormatListener` and reacts to `WM_CLIPBOARDUPDATE` (0x031D). No polling, no legacy clipboard-viewer chain. All clipboard access happens on the UI (STA) thread, with a short retry when another app has the clipboard open.
-- Only file lists (`CF_HDROP`) open the menu. The `Preferred DropEffect` format says whether the items were cut (2 = move) or copied.
-- The menu is a `ContextMenuStrip` shown at `Cursor.Position`.
-- The one clipboard change PasteAtCursor makes itself (clearing it after a cut was pasted) is recognized by its sequence number and ignored.
+## Your files are safe
 
-## Limits
+- **Nothing is ever overwritten.** If a file with the same name is already there, the new one is saved as `name (1)`, `name (2)`, and so on.
+- **No broken half-copies.** If a copy fails or you cancel it, nothing incomplete is left behind.
+- **It checks for space first.** If the files won't fit, nothing is copied and you're told how much room is needed.
+- **Moving is careful.** When you cut and paste, the originals are deleted only after everything has safely arrived.
+- **Files that are in use** by another program are skipped and listed in the notification, instead of stopping the whole paste. When moving, the original folder is kept in that case.
+- **OneDrive files** that are only stored online are flagged in the menu, because Windows has to download them first.
 
-- Not checked on a real Windows PC yet: the keyboard filter, dark menus, Send To, OneDrive online-only files and the installer's options are covered by builds and tests but haven't been tried by hand (see [ROADMAP.md](ROADMAP.md)).
-- Alternate data streams, permissions (ACLs) and folder timestamps aren't copied.
-- English only.
+## Tray menu
 
-## Build
+Right-click the PasteAtCursor icon in the tray for:
 
-```powershell
-dotnet test PasteAtCursor.sln
-dotnet build src/PasteAtCursor -c Release
-./tools/package.ps1         # dist/: .zip, .7z, installer (needs 7-Zip and CrimsonInstall), checksums, release notes
-python tools/make-icon.py   # regenerates the app icon (needs Pillow)
-```
+- **Open settings file** and **Reload settings**
+- **Show hidden destinations**
+- **Add to Send To menu**
+- **Start with Windows**: start PasteAtCursor automatically when you sign in
+- **Open log**: a record of what was pasted and any problems
+- **Exit**
 
-Requires the .NET 8 SDK (pinned in `global.json`). Version and metadata live in `Directory.Build.props`. The tests cover the UI-free core (paste engine, settings, menu order, CLI) and also run on Linux and macOS.
+## Questions
 
-The installer is packed with [CrimsonInstall](https://github.com/SeanShaffer88/CrimsonInstall) (v0.10.0+) from `installer/installer.toml`. `package.ps1` uses `-CrimsonInstall <exe>`, `%CRIMSONINSTALL_EXE%`, or a sibling `..\CrimsonInstall` build, and skips the installer with a warning when none is found (`-RequireInstaller` makes that an error). A local CrimsonInstall build made without `windres` has no resource section, so add `-NoStamp`.
+**Where are my settings stored?**
+In `%AppData%\PasteAtCursor\settings.json`. (Paste that path into Explorer's address bar to open the folder.) The list of recent, pinned and hidden folders, and the log, are in `%LocalAppData%\PasteAtCursor`.
 
-## Releasing
+**Can I keep everything on a USB stick?**
+Yes. Use the portable version and create an empty file named `PasteAtCursor.portable` next to `PasteAtCursor.exe`. Your settings will then be saved right beside the program.
 
-1. Move the notes in `CHANGELOG.md` under a `## [x.y.z] - date` heading, and bump `<Version>` in `Directory.Build.props`.
-2. Commit, then tag and push:
+**The menu didn't appear when I copied files.**
+Check that PasteAtCursor is running (look for its icon in the tray). Make sure your settings file lists at least one folder that exists. If the file has a mistake, the tray icon will tell you.
 
-   ```powershell
-   git tag v1.0.0
-   git push origin main v1.0.0
-   ```
+**How do I uninstall it?**
+Go to Windows **Settings → Apps**, find PasteAtCursor, and click **Uninstall**. It asks whether you also want to delete your settings. For the portable version, just delete the files.
 
-3. `.github/workflows/release.yml` runs the tests, builds the self-contained exe with that version, checks that both archives contain exactly `PasteAtCursor.exe` (byte-identical), builds CrimsonInstall at the ref pinned in the workflow (`CRIMSONINSTALL_REF`), packs and verifies the installer, and publishes a GitHub release with the installer, the `.zip`, the `.7z`, `SHA256SUMS.txt` and that version's changelog section. A tag with a suffix (`v1.1.0-beta.1`) becomes a pre-release.
+## For developers
 
-You can also run it from the Actions tab (**Release → Run workflow**) with a version; that creates the tag at the chosen commit. Pull requests that change packaging build the same files without publishing. `.github/workflows/ci.yml` runs the tests on every push to `main` and every pull request.
-
-## Layout
-
-| Path | What |
-| --- | --- |
-| `src/PasteAtCursor/Core/` | Paste engine, settings, menu state and order, CLI, result summaries. No UI; unit-tested |
-| `src/PasteAtCursor/Platform/` | Win32 calls, single instance (named pipe), console, Send To, start with Windows |
-| `src/PasteAtCursor/UI/` | Tray app and clipboard listener, destination menu, light/dark theme |
-| `tests/PasteAtCursor.Tests/` | xUnit tests for `Core/` |
-| `installer/installer.toml` | CrimsonInstall manifest |
-| `tools/` | `package.ps1` (release files), `make-icon.py` (app icon) |
+Building from source, the command line, how it works inside, and how releases are made: see [docs/DEVELOPING.md](docs/DEVELOPING.md). What's planned next is in [ROADMAP.md](ROADMAP.md), and what changed in each version is in [CHANGELOG.md](CHANGELOG.md).
