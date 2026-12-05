@@ -75,7 +75,7 @@ internal sealed class DestinationMenu : ContextMenuStrip
         if (entries.Count == 0)
         {
             var why = _filter.Length > 0 ? "No destination matches the filter"
-                : _settings.Destinations.Count == 0 ? "No destinations yet: add folders to settings.json"
+                : _settings.Destinations.Count == 0 ? "No destinations yet: right-click the tray icon and choose \u201cAdd folder\u2026\u201d"
                 : "No destination available (missing, hidden, or where the items already are)";
             Items.Add(new ToolStripMenuItem(why) { Enabled = false });
         }
