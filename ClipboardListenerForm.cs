@@ -20,6 +20,7 @@ public sealed class ClipboardListenerForm : Form
 
     private readonly NotifyIcon _trayIcon;
     private readonly bool _startMinimized;
+    private readonly string? _startupNotice;
     private bool _menuOpen;
 
     // This app never writes to the clipboard itself, so it cannot trigger its own
@@ -27,9 +28,10 @@ public sealed class ClipboardListenerForm : Form
     // set it around any code that modifies the clipboard to ignore that update.
     private bool _suppressOwnChanges;
 
-    public ClipboardListenerForm(bool startMinimized = false)
+    public ClipboardListenerForm(bool startMinimized = false, string? startupNotice = null)
     {
         _startMinimized = startMinimized;
+        _startupNotice = startupNotice;
         Text = "PasteAtCursor";
         ShowInTaskbar = false;
         FormBorderStyle = FormBorderStyle.FixedToolWindow;
@@ -44,7 +46,8 @@ public sealed class ClipboardListenerForm : Form
         if (!_startMinimized)
         {
             _trayIcon.ShowBalloonTip(3000, "PasteAtCursor",
-                "Running in the tray. Copy files in Explorer to get the paste menu.", ToolTipIcon.Info);
+                _startupNotice ?? "Running in the tray. Copy files in Explorer to get the paste menu.",
+                ToolTipIcon.Info);
         }
     }
 

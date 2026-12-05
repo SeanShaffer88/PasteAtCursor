@@ -19,7 +19,20 @@ internal static class Program
             string.Equals(a, "--minimized", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(a, "-m", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(a, "/minimized", StringComparison.OrdinalIgnoreCase));
-        Application.Run(new TrayApplicationContext(startMinimized));
+
+        string? notice = null;
+        if (args.Any(a => string.Equals(a, "--autostart", StringComparison.OrdinalIgnoreCase)))
+        {
+            AutoStart.Enable();
+            notice = "Auto-start with Windows enabled.";
+        }
+        else if (args.Any(a => string.Equals(a, "--no-autostart", StringComparison.OrdinalIgnoreCase)))
+        {
+            AutoStart.Disable();
+            notice = "Auto-start with Windows disabled.";
+        }
+
+        Application.Run(new TrayApplicationContext(startMinimized, notice));
     }
 }
 
@@ -27,9 +40,9 @@ internal sealed class TrayApplicationContext : ApplicationContext
 {
     private readonly ClipboardListenerForm _listenerForm;
 
-    public TrayApplicationContext(bool startMinimized)
+    public TrayApplicationContext(bool startMinimized, string? notice = null)
     {
-        _listenerForm = new ClipboardListenerForm(startMinimized);
+        _listenerForm = new ClipboardListenerForm(startMinimized, notice);
         _ = _listenerForm.Handle;
     }
 

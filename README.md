@@ -45,6 +45,9 @@ take effect the next time the menu appears (or immediately via **Reload settings
 - `--minimized` (aliases `-m`, `/minimized`): start silently in the tray without the
   startup notification balloon. The app is tray-only either way; the flag only
   suppresses the "running in the tray" balloon shown on launch.
+- `--autostart` / `--no-autostart`: register or remove the app from Windows startup
+  (per-user `HKCU\...\Run` entry, launched with `--minimized`). Run these from the
+  published exe so the registered path points at the real executable.
 
 ## Build and run
 
