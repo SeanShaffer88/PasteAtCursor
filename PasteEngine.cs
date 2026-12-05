@@ -8,6 +8,10 @@ public static class PasteEngine
 
         if (Directory.Exists(sourcePath))
         {
+            if (IsSameOrInside(targetDir, sourcePath))
+            {
+                throw new IOException("Cannot paste a folder into itself.");
+            }
             var destDir = GetUniqueDestinationPath(targetDir, Path.GetFileName(sourcePath));
             CopyDirectoryRecursive(sourcePath, destDir);
             if (move)
@@ -51,6 +55,13 @@ public static class PasteEngine
                 return candidate;
             }
         }
+    }
+
+    public static bool IsSameOrInside(string path, string folder)
+    {
+        var p = Path.GetFullPath(path).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
+        var f = Path.GetFullPath(folder).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
+        return p.StartsWith(f, StringComparison.OrdinalIgnoreCase);
     }
 
     private static void CopyDirectoryRecursive(string sourceDir, string destDir)

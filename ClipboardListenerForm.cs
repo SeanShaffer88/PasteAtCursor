@@ -18,6 +18,9 @@ public sealed class ClipboardListenerForm : Form
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool RemoveClipboardFormatListener(IntPtr hwnd);
 
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hwnd);
+
     private readonly NotifyIcon _trayIcon;
     private readonly bool _startMinimized;
     private readonly string? _startupNotice;
@@ -26,7 +29,9 @@ public sealed class ClipboardListenerForm : Form
     // This app never writes to the clipboard itself, so it cannot trigger its own
     // WM_CLIPBOARDUPDATE. The flag exists as a guard in case that ever changes:
     // set it around any code that modifies the clipboard to ignore that update.
+#pragma warning disable CS0649
     private bool _suppressOwnChanges;
+#pragma warning restore CS0649
 
     public ClipboardListenerForm(bool startMinimized = false, string? startupNotice = null)
     {
@@ -89,8 +94,11 @@ public sealed class ClipboardListenerForm : Form
             return;
         }
 
+        // Settings are reloaded every time so edits apply without a restart.
+        // Destinations that don't exist, or that already hold every copied item, are skipped.
         var destinations = Settings.Load().Destinations
             .Where(Directory.Exists)
+            .Where(d => !paths.All(p => IsParentDir(p, d)))
             .ToList();
         if (destinations.Count == 0)
         {
@@ -99,6 +107,12 @@ public sealed class ClipboardListenerForm : Form
 
         ShowDestinationMenu(paths, move, destinations);
     }
+
+    private static bool IsParentDir(string path, string dir) =>
+        string.Equals(
+            Path.GetDirectoryName(Path.GetFullPath(path).TrimEnd('\\', '/'))?.TrimEnd('\\', '/'),
+            Path.GetFullPath(dir).TrimEnd('\\', '/'),
+            StringComparison.OrdinalIgnoreCase);
 
     private static (List<string> Paths, bool Move) ReadClipboardWithRetry()
     {
@@ -149,7 +163,14 @@ public sealed class ClipboardListenerForm : Form
         }
 
         _menuOpen = true;
-        menu.Closed += (_, _) => _menuOpen = false;
+        menu.Closed += (_, _) =>
+        {
+            _menuOpen = false;
+            // Dispose after the click handler (if any) has run.
+            BeginInvoke(menu.Dispose);
+        };
+        // A tray app must own the foreground or the menu won't dismiss when the user clicks elsewhere.
+        SetForegroundWindow(Handle);
         menu.Show(Cursor.Position);
     }
 
@@ -164,21 +185,38 @@ public sealed class ClipboardListenerForm : Form
             {
                 try
                 {
-                    var parent = Path.GetDirectoryName(source);
-                    if (string.Equals(parent, targetDir, StringComparison.OrdinalIgnoreCase))
+                    if (IsParentDir(source, targetDir))
                     {
-                        continue;
+                        continue; // already lives there
                     }
                     PasteEngine.PasteItem(source, targetDir, move);
                     done++;
                 }
                 catch (Exception ex)
                 {
-                    errors.Add($"{Path.GetFileName(source)}: {ex.Message}");
+                    errors.Add($"{source}: {ex.Message}");
                 }
             }
+            LogErrors(errors);
             ReportResult(move, done, errors);
         });
+    }
+
+    private static void LogErrors(List<string> errors)
+    {
+        if (errors.Count == 0)
+        {
+            return;
+        }
+        try
+        {
+            var lines = errors.Select(e => $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {e}");
+            File.AppendAllLines(Path.Combine(Settings.SettingsDirectoryPath, "errors.log"), lines);
+        }
+        catch
+        {
+            // Logging must never crash the app.
+        }
     }
 
     private void ReportResult(bool move, int done, List<string> errors)

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace ClipboardPasteTool;
 
@@ -6,10 +7,20 @@ public sealed class Settings
 {
     private static readonly string SettingsDirectory = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "ClipboardPasteTool");
+        "PasteAtCursor");
+
+    private static readonly JsonSerializerOptions ReadOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        ReadCommentHandling = JsonCommentHandling.Skip,
+        AllowTrailingCommas = true
+    };
+
+    public static string SettingsDirectoryPath => SettingsDirectory;
 
     public static string SettingsFilePath => Path.Combine(SettingsDirectory, "settings.json");
 
+    [JsonPropertyName("destinations")]
     public List<string> Destinations { get; set; } = new();
 
     public static Settings Load()
@@ -22,7 +33,7 @@ public sealed class Settings
             }
 
             var json = File.ReadAllText(SettingsFilePath);
-            var settings = JsonSerializer.Deserialize<Settings>(json) ?? new Settings();
+            var settings = JsonSerializer.Deserialize<Settings>(json, ReadOptions) ?? new Settings();
 
             settings.Destinations = settings.Destinations
                 .Where(d => !string.IsNullOrWhiteSpace(d))
