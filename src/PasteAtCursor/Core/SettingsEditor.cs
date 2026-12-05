@@ -104,6 +104,7 @@ public static class SettingsEditor
             }
             SkipValue(text, ref i);
             lastContentEnd = i;
+            trailingComma = false;
             var j = i;
             if (SkipTrivia(text, ref j) && j < close && text[j] == ',')
             {
