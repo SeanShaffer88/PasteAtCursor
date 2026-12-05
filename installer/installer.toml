@@ -1,0 +1,40 @@
+# CrimsonInstall manifest for PasteAtCursor (packed by tools/package.ps1).
+# Schema: docs/AI_PACKAGING.md in github.com/SeanShaffer88/CrimsonInstall (v0.10.0+).
+# `version` is overridden at pack time with --version.
+
+program_name = "PasteAtCursor"
+version = "0.0.0"
+exe_name = "PasteAtCursor.exe"
+publisher = "Sean Shaffer"
+license_file = "../LICENSE"
+icon_file = "../src/PasteAtCursor/Assets/PasteAtCursor.ico"
+tagline = "Copy files, pick a folder at the cursor, done"
+default_scope = "user"
+default_desktop = false
+default_start_menu = true
+compression = "deflate"
+
+# "Start at login" checkbox, on by default; starts quietly in the tray (--minimized).
+# Writes the same HKCU Run value as the app's own "Start with Windows" toggle.
+show_autostart = true
+default_autostart = true
+default_minimized = true
+
+success_message = "PasteAtCursor runs in the tray. Copy some files in Explorer to see the menu."
+
+# Close the running copy (it lives in the tray) before upgrading or uninstalling.
+close_running = true
+# Settings, menu state and the log: the uninstaller offers to delete them.
+data_dirs = "%APPDATA%\\PasteAtCursor;%LOCALAPPDATA%\\PasteAtCursor"
+# The Send To shortcut the app creates (tray menu > Add to Send To menu, or the step below).
+uninstall_remove = "%APPDATA%\\Microsoft\\Windows\\SendTo\\PasteAtCursor.lnk"
+
+# Optional: "Send To > PasteAtCursor" in Explorer's right-click menu.
+[[post_install]]
+run = "PasteAtCursor.exe"
+args = "sendto on"
+label = "Add PasteAtCursor to Explorer's Send To menu"
+found_label = "Already in the Send To menu"
+detect_paths = "%APPDATA%\\Microsoft\\Windows\\SendTo\\PasteAtCursor.lnk"
+default = true
+wait = true

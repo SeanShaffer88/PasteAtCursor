@@ -6,6 +6,9 @@ public sealed class TempDir : IDisposable
     public string Path { get; } =
         System.IO.Path.Combine(System.IO.Path.GetTempPath(), "pac-tests-" + Guid.NewGuid().ToString("N"));
 
+    // Keep the code under test from writing to the real log in %LocalAppData%.
+    static TempDir() => PasteAtCursor.Core.Log.FilePath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "pac-tests.log");
+
     public TempDir() => Directory.CreateDirectory(Path);
 
     public string Sub(params string[] parts)
