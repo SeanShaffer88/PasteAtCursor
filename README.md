@@ -4,6 +4,8 @@ A small Windows tray utility that watches the clipboard for copied/cut files and
 pops up a floating menu at your mouse cursor listing your destination folders.
 Click one to paste the items there.
 
+Inspired by [CtxDrop](https://github.com/SeanShaffer88/CtxDrop).
+
 ## Features
 
 - Instant reaction to copying files in Explorer (or any app that puts files on the
