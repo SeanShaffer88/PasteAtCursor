@@ -6,9 +6,18 @@
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <AssemblyName>ClipboardPasteTool</AssemblyName>
+    <AssemblyName>PasteAtCursor</AssemblyName>
     <RootNamespace>ClipboardPasteTool</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Overridden by the release workflow from the git tag (vX.Y.Z). -->
+    <Version>1.0.0</Version>
+    <Product>PasteAtCursor</Product>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Keep the test project's sources out of the app. -->
+    <Compile Remove="tests/**" />
+    <None Remove="tests/**" />
+  </ItemGroup>
 
 </Project>

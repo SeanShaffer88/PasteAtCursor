@@ -4,6 +4,8 @@ A small Windows tray utility that watches the clipboard for copied/cut files and
 pops up a floating menu at your mouse cursor listing your destination folders.
 Click one to paste the items there.
 
+Inspired by [CtxDrop](https://github.com/SeanShaffer88/CtxDrop).
+
 ## Features
 
 - Instant reaction to copying files in Explorer (or any app that puts files on the
@@ -79,6 +81,43 @@ dotnet publish -c Release -r win-x64 --self-contained
 The app runs in the system tray only (no main window). Right-click the tray icon
 for **Reload settings**, **Open settings file**, and **Exit**.
 
+## Install
+
+Download `PasteAtCursor-<version>-setup.exe` from the
+[Releases](../../releases) page. It installs per-user (no admin needed) into
+`%LOCALAPPDATA%\Programs\PasteAtCursor`, adds a Start menu shortcut, and can
+optionally start the app at sign-in. A portable zip is attached too. Uninstalling
+keeps your `settings.json`.
+
+## Tests
+
+```
+dotnet test tests/PasteAtCursor.Tests
+```
+
+The tests cover the paste engine (copy/move, recursion, name collisions, the
+self-paste guard) and settings parsing. They link only the UI-free source files,
+so they run on any OS.
+
+## Releasing
+
+CI (`.github/workflows/ci.yml`) runs the tests and builds the app on every push
+to `main` and on pull requests.
+
+To publish a release, push a version tag:
+
+```
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+`.github/workflows/release.yml` then runs the tests, publishes a self-contained
+single-file `win-x64` build, builds the Inno Setup installer
+(`installer/PasteAtCursor.iss`), and creates a GitHub release with the installer,
+a portable zip and `SHA256SUMS.txt`. Tags with a suffix (e.g. `v1.1.0-beta.1`)
+become prereleases. Running the workflow manually (or a PR that touches the
+installer) builds the same artifacts without creating a release.
+
 ## Project layout
 
 | File | Purpose |
@@ -88,6 +127,9 @@ for **Reload settings**, **Open settings file**, and **Exit**.
 | `PasteEngine.cs` | Recursive copy/move and unique-name generation |
 | `Settings.cs` | `settings.json` load/save with placeholder defaults |
 | `AutoStart.cs` | Windows startup registration via the HKCU Run key |
+| `tests/PasteAtCursor.Tests` | xUnit tests for `PasteEngine` and `Settings` |
+| `installer/PasteAtCursor.iss` | Inno Setup installer script |
+| `.github/workflows/` | CI and release workflows |
 
 ## Roadmap
 
@@ -96,4 +138,4 @@ for **Reload settings**, **Open settings file**, and **Exit**.
       clipboard's drop effect.
 - [ ] Keyboard shortcut to open the destination menu without copying first.
 - [ ] Recent-destinations section pinned to the top of the menu.
-- [ ] Installer / winget manifest for easier distribution.
+- [ ] winget manifest.
