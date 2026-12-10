@@ -2,6 +2,10 @@
 
 **Copy some files, and a small menu of your favorite folders pops up right where your mouse is. Click a folder, and the files go there.**
 
+**On this page:** [Start here](#start-here) · [Guide](#help-and-reference) · [Changelog](CHANGELOG.md)
+
+## Start here
+
 No more opening a second Explorer window and hunting for the right folder. Copy, click, done.
 
 Inspired by [CtxDrop](https://github.com/SeanShaffer88/CtxDrop). Free and open source ([MIT License](LICENSE)). Works on Windows 10 and 11.
@@ -10,10 +14,10 @@ Inspired by [CtxDrop](https://github.com/SeanShaffer88/CtxDrop). Free and open s
 
 Get the latest version from the [Releases page](https://github.com/SeanShaffer88/PasteAtCursor/releases/latest).
 
-- **Installer (recommended):** `PasteAtCursor-v1.0.0-x64-Setup.exe`. Just run it. You don't need to be an administrator.
-- **Portable:** `PasteAtCursor-1.0.0-win-x64.zip`. Unzip it anywhere and run `PasteAtCursor.exe`. Nothing gets installed.
+- **Installer (recommended):** `PasteAtCursor-v1.1.0-x64-Setup.exe`. Just run it. You don't need to be an administrator.
+- **Portable:** `PasteAtCursor-1.1.0-win-x64.zip`. Unzip it anywhere and run `PasteAtCursor.exe`. Nothing gets installed.
 
-> **Windows might warn you** the first time ("Windows protected your PC"). That's because the app isn't signed with a paid certificate. Click **More info**, then **Run anyway**.
+> **Windows might warn you** the first time ("Windows protected your PC"). That's because the app isn't signed with a paid certificate. Use the official release and check its checksum before opening the download.
 
 ## Getting started
 
@@ -25,6 +29,11 @@ Get the latest version from the [Releases page](https://github.com/SeanShaffer88
 If you **cut** the files instead (Ctrl+X), they're **moved** rather than copied.
 
 Copying text or pictures doesn't do anything. The menu only appears when you copy files or folders.
+
+## Help and reference
+
+<details>
+<summary>Usage and troubleshooting</summary>
 
 ## Choosing your folders
 
@@ -102,6 +111,13 @@ Check that PasteAtCursor is running (look for its icon in the tray). Make sure y
 **How do I uninstall it?**
 Go to Windows **Settings → Apps**, find PasteAtCursor, and click **Uninstall**. It asks whether you also want to delete your settings. For the portable version, just delete the files.
 
+</details>
+
+<details>
+<summary>Build, tests and automation</summary>
+
 ## For developers
 
 Building from source, the command line, how it works inside, and how releases are made: see [docs/DEVELOPING.md](docs/DEVELOPING.md). What's planned next is in [ROADMAP.md](ROADMAP.md), and what changed in each version is in [CHANGELOG.md](CHANGELOG.md).
+
+</details>
