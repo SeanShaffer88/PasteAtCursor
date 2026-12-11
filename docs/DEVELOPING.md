@@ -51,7 +51,7 @@ Only one PasteAtCursor runs per user session: a later launch hands its files to 
 ```powershell
 dotnet test PasteAtCursor.sln
 dotnet build src/PasteAtCursor -c Release
-./tools/package.ps1         # dist/: .zip, .7z, installer (needs 7-Zip and CrimsonInstall), checksums, release notes
+./tools/package.ps1         # dist/: .zip, installer (needs CrimsonInstall), checksums, release notes
 python tools/make-icon.py   # regenerates the app icon (needs Pillow)
 ```
 
@@ -69,7 +69,7 @@ The installer is packed with [CrimsonInstall](https://github.com/SeanShaffer88/C
    git push origin main v1.0.0
    ```
 
-3. `.github/workflows/release.yml` runs the tests, builds the self-contained exe with that version, checks that both archives contain exactly `PasteAtCursor.exe` (byte-identical), builds CrimsonInstall at the ref pinned in the workflow (`CRIMSONINSTALL_REF`), packs and verifies the installer, and publishes a GitHub release with the installer, the `.zip`, the `.7z`, `SHA256SUMS.txt` and that version's changelog section. A tag with a suffix (`v1.1.0-beta.1`) becomes a pre-release.
+3. `.github/workflows/release.yml` runs the tests, builds the self-contained exe with that version, checks that the archive contains exactly `PasteAtCursor.exe` (byte-identical), builds CrimsonInstall at the ref pinned in the workflow (`CRIMSONINSTALL_REF`), packs and verifies the installer, and publishes a GitHub release with the installer, the `.zip`, `SHA256SUMS.txt` and that version's changelog section. A tag with a suffix (`v1.1.0-beta.1`) becomes a pre-release.
 
 You can also run it from the Actions tab (**Release → Run workflow**) with a version; that creates the tag at the chosen commit. Pull requests that change packaging build the same files without publishing. `.github/workflows/ci.yml` runs the tests on every push to `main` and every pull request.
 
