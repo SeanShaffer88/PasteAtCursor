@@ -1,4 +1,4 @@
-# Builds the release: one .zip and one .7z, each containing the self-contained PasteAtCursor.exe,
+# Builds the release: one .zip that holds the self-contained PasteAtCursor.exe,
 # plus a CrimsonInstall installer (installer/installer.toml) when a CrimsonInstall exe is available.
 #
 #   ./tools/package.ps1                  # version from Directory.Build.props
@@ -7,7 +7,6 @@
 #
 # Output (dist/):
 #   PasteAtCursor-<version>-win-x64.zip
-#   PasteAtCursor-<version>-win-x64.7z
 #   PasteAtCursor-v<version>-x64-Setup.exe   # installer (CrimsonInstall v0.10.0+)
 #   SHA256SUMS.txt
 #   release-notes.md                         # changelog section + SHA-256 checksums
@@ -35,13 +34,6 @@ if (-not $Version) {
 }
 if ($Version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { throw "Version '$Version' isn't semantic (e.g. 1.2.3 or 1.2.3-beta.1)." }
 
-$sevenZip = @(
-    (Get-Command 7z -ErrorAction SilentlyContinue).Source,
-    (Get-Command 7za -ErrorAction SilentlyContinue).Source,
-    "$env:ProgramFiles\7-Zip\7z.exe"
-) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
-if (-not $sevenZip) { throw '7-Zip not found. Install it (winget install 7zip.7zip) or add 7z.exe to PATH.' }
-
 if (-not $SkipTests) {
     dotnet test (Join-Path $root "$name.sln") -c Release -nologo
     if ($LASTEXITCODE) { throw 'Tests failed.' }
@@ -62,13 +54,10 @@ if (-not $fileVersion.StartsWith($Version)) { throw "Built exe reports version '
 New-Item -ItemType Directory $dist | Out-Null
 $base = "$name-$Version-$Runtime"
 $zip = Join-Path $dist "$base.zip"
-$7z = Join-Path $dist "$base.7z"
 
 Compress-Archive -Path $exe -DestinationPath $zip -CompressionLevel Optimal
-& $sevenZip a -t7z -mx=9 -bso0 -bsp0 $7z $exe
-if ($LASTEXITCODE) { throw '7-Zip failed.' }
 
-# Both archives must hold exactly PasteAtCursor.exe, byte-identical to what was built.
+# The archive must hold exactly PasteAtCursor.exe, byte-identical to what was built.
 $expected = (Get-FileHash $exe -Algorithm SHA256).Hash
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $entries = [IO.Compression.ZipFile]::OpenRead($zip)
@@ -78,11 +67,6 @@ try {
 $check = Join-Path $stage 'verify-zip'
 Expand-Archive $zip -DestinationPath $check
 if ((Get-FileHash (Join-Path $check "$name.exe") -Algorithm SHA256).Hash -ne $expected) { throw 'Zip round-trip mismatch.' }
-$listing = & $sevenZip l -slt $7z | Select-String '^Path = ' | Select-Object -Skip 1
-if (@($listing).Count -ne 1 -or $listing[0].Line -ne "Path = $name.exe") { throw '7z contents are wrong.' }
-$check = Join-Path $stage 'verify-7z'
-& $sevenZip e -bso0 -bsp0 "-o$check" $7z | Out-Null
-if ((Get-FileHash (Join-Path $check "$name.exe") -Algorithm SHA256).Hash -ne $expected) { throw '7z round-trip mismatch.' }
 
 # Installer: pack PasteAtCursor.exe with CrimsonInstall, then verify the result.
 # crimsoninstall.exe is a GUI-subsystem exe, so PowerShell's & neither waits for it reliably nor sets
@@ -141,8 +125,8 @@ if (-not $ci) {
 }
 
 # Checksums, and release notes: this version's CHANGELOG section plus checksums.
-$sums = foreach ($f in @($setup, $zip, $7z) | Where-Object { $_ }) { '{0}  {1}' -f (Get-FileHash $f -Algorithm SHA256).Hash.ToLowerInvariant(), (Split-Path $f -Leaf) }
-$sums += '{0}  {1}.exe (inside both archives and the installer)' -f $expected.ToLowerInvariant(), $name
+$sums = foreach ($f in @($setup, $zip) | Where-Object { $_ }) { '{0}  {1}' -f (Get-FileHash $f -Algorithm SHA256).Hash.ToLowerInvariant(), (Split-Path $f -Leaf) }
+$sums += '{0}  {1}.exe (inside the archive and the installer)' -f $expected.ToLowerInvariant(), $name
 $sums | Set-Content (Join-Path $dist 'SHA256SUMS.txt') -Encoding utf8NoBOM
 
 $changelog = Get-Content (Join-Path $root 'CHANGELOG.md') -Raw
@@ -157,7 +141,7 @@ $section
 shortcut, can start PasteAtCursor at sign-in and add it to Explorer's Send To menu. The uninstaller offers to delete
 your settings.
 
-**Portable**: both archives contain the same single file, ``$name.exe``: self-contained, nothing to install,
+**Portable** (``$name-$Version-$Runtime.zip``): the archive holds one file, ``$name.exe``: self-contained, nothing to install,
 Windows 10/11 x64. Put a file named ``$name.portable`` next to it to keep settings beside the exe.
 
 Windows SmartScreen may warn about the unsigned download: **More info > Run anyway**.

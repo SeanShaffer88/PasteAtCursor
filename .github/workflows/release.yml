@@ -1,7 +1,7 @@
 name: Release
 
 # Push a tag like v1.2.0 (or run manually with a version) to test, build and publish a GitHub release with
-# PasteAtCursor-<version>-win-x64.zip and .7z (each containing PasteAtCursor.exe) and the installer
+# PasteAtCursor-<version>-win-x64.zip (containing PasteAtCursor.exe) and the installer
 # PasteAtCursor-v<version>-x64-Setup.exe, packed with CrimsonInstall.
 # Pull requests that touch packaging build the same files without publishing anything.
 on:
@@ -89,7 +89,6 @@ jobs:
           name: PasteAtCursor-${{ steps.version.outputs.version }}
           path: |
             dist/*.zip
-            dist/*.7z
             dist/*-Setup.exe
             dist/SHA256SUMS.txt
             dist/release-notes.md
@@ -103,7 +102,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           $tag = "v$env:VERSION"
-          $ghArgs = @($tag, (Get-ChildItem dist/*-Setup.exe).FullName, (Get-ChildItem dist/*.zip).FullName, (Get-ChildItem dist/*.7z).FullName,
+          $ghArgs = @($tag, (Get-ChildItem dist/*-Setup.exe).FullName, (Get-ChildItem dist/*.zip).FullName,
                       (Get-Item dist/SHA256SUMS.txt).FullName,
                       '--title', "PasteAtCursor $env:VERSION", '--notes-file', 'dist/release-notes.md', '--target', $env:GITHUB_SHA)
           if ($env:VERSION -match '-') { $ghArgs += '--prerelease' }

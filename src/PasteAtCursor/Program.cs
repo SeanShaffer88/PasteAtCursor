@@ -10,7 +10,7 @@
 //   3. Build:   dotnet build src/PasteAtCursor -c Release
 //      Test:    dotnet test tests/PasteAtCursor.Tests
 //      Publish: dotnet publish src/PasteAtCursor -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
-//      Release: ./tools/package.ps1 (zip, 7z and installer), or push a vX.Y.Z tag.
+//      Release: ./tools/package.ps1 (zip and installer), or push a vX.Y.Z tag.
 
 using System.Reflection;
 using PasteAtCursor.Core;
