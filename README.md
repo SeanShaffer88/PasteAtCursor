@@ -14,8 +14,8 @@ Inspired by [CtxDrop](https://github.com/SeanShaffer88/CtxDrop). Free and open s
 
 Get the latest version from the [Releases page](https://github.com/SeanShaffer88/PasteAtCursor/releases/latest).
 
-- **Installer (recommended):** `PasteAtCursor-v1.1.0-x64-Setup.exe`. Just run it. You don't need to be an administrator.
-- **Portable:** `PasteAtCursor-1.1.0-win-x64.zip`. Unzip it anywhere and run `PasteAtCursor.exe`. Nothing gets installed.
+- **Installer (recommended):** `PasteAtCursor-v1.2.0-x64-Setup.exe`. Just run it. You don't need to be an administrator.
+- **Portable:** `PasteAtCursor-1.2.0-win-x64.zip`. Unzip it anywhere and run `PasteAtCursor.exe`. Nothing gets installed.
 
 > **Windows might warn you** the first time ("Windows protected your PC"). That's because the app isn't signed with a paid certificate. Use the official release and check its checksum before opening the download.
 
@@ -47,14 +47,17 @@ Your list of folders also lives in a small settings file, if you prefer to edit 
     "D:\\Photos\\Inbox",
     { "name": "Work", "path": "C:\\Users\\Me\\Documents\\Work" }
   ],
-  "theme": "system"
+  "theme": "system",
+  "menuShortcut": "ctrl+alt+v"
 }
 ```
 
 - Put each folder in quotes, separated by commas.
 - Use **two backslashes** (`\\`) wherever a path has one backslash. For example, `C:\Photos` is written `"C:\\Photos"`.
 - Long paths can be given a short name, like `"Work"` above. The short name is what you'll see in the menu.
+- A folder can force copy or move, whatever the clipboard says. Add `"mode": "copy"` or `"mode": "move"` to its entry, like `{ "name": "Work", "path": "C:\\Work", "mode": "copy" }`. The menu marks such folders "always copy" or "always move".
 - `"theme"` sets the menu colors: `"system"` (match Windows), `"light"` or `"dark"`.
+- `"menuShortcut"` sets the key that opens the menu for the current clipboard. Write modifiers and one key joined with `+`, like `"ctrl+shift+v"`. Set it to `"none"` to turn the shortcut off.
 
 Save the file and you're done. You don't need to restart anything. The next time the menu opens, it uses your changes.
 
@@ -63,6 +66,7 @@ If you make a typo, PasteAtCursor tells you which line has the problem and leave
 ## Using the menu
 
 - **Click** a folder, or **press its number** (1–9).
+- **Shortcut:** press **Ctrl+Alt+V** to open the menu for the files on the clipboard now, without copying again. Press it again to close the menu.
 - **Start typing** to narrow the list down. Backspace removes a letter; Esc clears what you typed. Press Esc again to close the menu without doing anything.
 - Folders you've used **recently** move to the top.
 - Want a folder to always be first? Open **Manage → Pin to top**.
@@ -72,6 +76,8 @@ If you make a typo, PasteAtCursor tells you which line has the problem and leave
 **Big copies** run in the background. Hover over the tray icon to see how far along it is, or right-click it and choose **Cancel paste** to stop.
 
 When a paste finishes, a small notification tells you how it went. Click it to open the folder.
+
+**Pasted to the wrong folder?** Right-click the tray icon and choose **Undo paste to …**. Copied files are deleted. Moved files go back to where they came from. Only the last paste can be undone.
 
 ## Send To
 
@@ -90,6 +96,7 @@ You can also right-click files and choose **Send To → PasteAtCursor** to get t
 
 Right-click the PasteAtCursor icon in the tray for:
 
+- **Undo paste to …** after a paste, to take it back
 - **Add folder…** to put another folder in the menu, **Open settings file** and **Reload settings**
 - **Show hidden destinations**
 - **Add to Send To menu**

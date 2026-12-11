@@ -13,6 +13,8 @@ Technical notes for building, scripting and releasing PasteAtCursor. For everyda
 - Modified and created times, and the read-only, hidden and system attributes, are kept.
 - Each item succeeds or fails on its own; problems go to the summary and the log.
 - Copies run in the background. **Cancel paste** in the tray menu stops at the current file and removes what it had started.
+- A destination can force copy or move (`"mode": "copy"` or `"mode": "move"` in settings.json). The forced mode wins over the clipboard's cut or copy state.
+- The last paste can be undone from the tray menu. The record lives in `state.json` (`lastPaste`): the label, the copy-or-move choice, and each placed item's source and destination. Undo deletes copied items where they landed. Cut items move back through the paste engine. A cut item whose old place is taken stays put and is named in the summary.
 
 ## Command line
 
@@ -36,6 +38,7 @@ Only one PasteAtCursor runs per user session: a later launch hands its files to 
 - Only file lists (`CF_HDROP`) open the menu. The `Preferred DropEffect` format says whether the items were cut (2 = move) or copied.
 - The menu is a `ContextMenuStrip` shown at `Cursor.Position`.
 - The one clipboard change PasteAtCursor makes itself (clearing it after a cut was pasted) is recognized by its sequence number and ignored.
+- The menu shortcut (default Ctrl+Alt+V, `"menuShortcut"` in settings.json) is a global hotkey: `RegisterHotKey` on the hidden window, handled at `WM_HOTKEY` (0x0312). It opens the menu for the clipboard as it is now, and closes the menu when pressed again. `Core/HotkeyGesture.cs` parses the setting; a changed value is picked up the next time the menu opens.
 
 ## Limits
 
@@ -74,7 +77,7 @@ You can also run it from the Actions tab (**Release → Run workflow**) with a v
 
 | Path | What |
 | --- | --- |
-| `src/PasteAtCursor/Core/` | Paste engine, settings, menu state and order, CLI, result summaries. No UI; unit-tested |
+| `src/PasteAtCursor/Core/` | Paste engine, undo, settings, menu state and order, shortcut parsing, CLI, result summaries. No UI; unit-tested |
 | `src/PasteAtCursor/Platform/` | Win32 calls, single instance (named pipe), console, Send To, start with Windows |
 | `src/PasteAtCursor/UI/` | Tray app and clipboard listener, destination menu, light/dark theme |
 | `tests/PasteAtCursor.Tests/` | xUnit tests for `Core/` |

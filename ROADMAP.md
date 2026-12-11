@@ -2,12 +2,6 @@
 
 What's next for PasteAtCursor, roughly in priority order. Finished work moves to the [changelog](CHANGELOG.md).
 
-## Next
-
-- **Per-destination copy or move**: let a folder always copy (or always move), whatever the clipboard says.
-- **Keyboard shortcut** to open the menu for the current clipboard without copying again.
-- **Undo the last paste** from the tray menu (delete what was copied; move cut items back).
-
 ## Later
 
 - **Translations**, following CtxDrop's `Localization/<code>.json` layout.

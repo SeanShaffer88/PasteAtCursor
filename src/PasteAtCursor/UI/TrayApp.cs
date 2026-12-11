@@ -14,10 +14,12 @@ public sealed class TrayApp : Form
     const int ClipboardReadAttempts = 3;
     const int ClipboardRetryDelayMs = 50;
     const long AnnounceBytes = 200L * 1024 * 1024;
+    const int MenuHotkeyId = 1;
+    const uint ModNoRepeat = 0x4000;
 
     readonly NotifyIcon _tray;
     readonly ContextMenuStrip _trayMenu;
-    readonly ToolStripMenuItem _cancelItem, _showHiddenItem, _sendToItem, _autoStartItem;
+    readonly ToolStripMenuItem _cancelItem, _undoItem, _showHiddenItem, _sendToItem, _autoStartItem;
     readonly bool _startMinimized;
     readonly IReadOnlyList<string>? _initialFiles;
     readonly AppState _state = AppState.Load();
@@ -26,6 +28,11 @@ public sealed class TrayApp : Form
     DestinationMenu? _menu;
     string? _lastWarning;
     Action? _balloonClick;
+
+    // The menu shortcut, registered from settings. _hotkeyText is the settings text it was
+    // registered from, so a settings edit is picked up the next time the menu opens.
+    string? _hotkeyText;
+    bool _hotkeyRegistered;
 
     // Guard against reacting to our own clipboard changes: the only one we make is clearing the clipboard after
     // a cut has been pasted (as Explorer does). WM_CLIPBOARDUPDATE arrives later, so compare sequence numbers.
@@ -51,6 +58,7 @@ public sealed class TrayApp : Form
         WindowState = FormWindowState.Minimized;
 
         _cancelItem = new ToolStripMenuItem("Cancel paste", null, (_, _) => CancelAll());
+        _undoItem = new ToolStripMenuItem("Undo last paste", null, (_, _) => UndoLastPaste());
         _showHiddenItem = new ToolStripMenuItem("Show hidden destinations", null, (_, _) => { _state.ShowAllHidden(); _state.Save(); });
         _sendToItem = new ToolStripMenuItem("Add to Send To menu", null, (_, _) => ToggleSendTo());
         _autoStartItem = new ToolStripMenuItem("Start with Windows", null, (_, _) => ToggleAutoStart());
@@ -93,6 +101,7 @@ public sealed class TrayApp : Form
 
         var (settings, warning) = SettingsStore.Load();
         NotifyWarning(warning);
+        RefreshMenuHotkey(settings);
         if (!_startMinimized && warning is null)
         {
             Balloon("PasteAtCursor", "Running in the tray. Copy files in Explorer to get the paste menu.", false);
@@ -110,6 +119,11 @@ public sealed class TrayApp : Form
 
     protected override void OnHandleDestroyed(EventArgs e)
     {
+        if (_hotkeyRegistered)
+        {
+            Native.UnregisterHotKey(Handle, MenuHotkeyId);
+            _hotkeyRegistered = false;
+        }
         Native.RemoveClipboardFormatListener(Handle);
         base.OnHandleDestroyed(e);
     }
@@ -122,6 +136,12 @@ public sealed class TrayApp : Form
                 if (Native.GetClipboardSequenceNumber() != _ownClipboardSequence)
                 {
                     OnClipboardChanged();
+                }
+                break;
+            case Native.WM_HOTKEY:
+                if ((int)m.WParam == MenuHotkeyId)
+                {
+                    OnMenuHotkey();
                 }
                 break;
             case Native.WM_CLOSE:
@@ -162,7 +182,12 @@ public sealed class TrayApp : Form
         {
             return;
         }
+        ShowMenuForClipboard();
+    }
 
+    /// <summary>Shows the menu for the files on the clipboard as it is now, without a new copy.</summary>
+    void ShowMenuForClipboard()
+    {
         List<string> paths;
         bool move;
         try
@@ -178,6 +203,59 @@ public sealed class TrayApp : Form
         if (paths.Count > 0)
         {
             ShowMenuFor(paths, move);
+        }
+    }
+
+    // ---- menu shortcut --------------------------------------------------------------------------------------
+
+    /// <summary>The shortcut toggles the menu: open for the current clipboard, or close when open.</summary>
+    void OnMenuHotkey()
+    {
+        if (_menu is not null)
+        {
+            _menu.Close();
+            return;
+        }
+        ShowMenuForClipboard();
+    }
+
+    /// <summary>
+    /// Registers the menu shortcut from settings. Called at start and whenever the menu opens,
+    /// so an edit to settings.json takes effect without a restart.
+    /// </summary>
+    void RefreshMenuHotkey(Settings settings)
+    {
+        if (string.Equals(settings.MenuShortcut, _hotkeyText, StringComparison.Ordinal))
+        {
+            return;
+        }
+        if (_hotkeyRegistered)
+        {
+            Native.UnregisterHotKey(Handle, MenuHotkeyId);
+            _hotkeyRegistered = false;
+        }
+        _hotkeyText = settings.MenuShortcut;
+
+        if (HotkeyGesture.IsDisabled(_hotkeyText))
+        {
+            return;
+        }
+        if (!HotkeyGesture.TryParse(_hotkeyText, out var gesture) || gesture is null)
+        {
+            Log.Error($"The menu shortcut \"{_hotkeyText}\" in settings.json isn't a valid shortcut; no shortcut was set.");
+            Balloon("Check settings.json", $"The menu shortcut \"{_hotkeyText}\" isn't valid. Click to open settings.", true, OpenSettingsFile);
+            return;
+        }
+        var modifiers = (uint)gesture.Modifiers | ModNoRepeat;
+        if (Native.RegisterHotKey(Handle, MenuHotkeyId, modifiers, (uint)gesture.VirtualKey))
+        {
+            _hotkeyRegistered = true;
+            Log.Info($"Menu shortcut is {gesture.Display}.");
+        }
+        else
+        {
+            Log.Error($"Couldn't register the menu shortcut {gesture.Display}; another program may use it.");
+            Balloon("PasteAtCursor", $"The menu shortcut {gesture.Display} is used by another program.", true);
         }
     }
 
@@ -247,6 +325,7 @@ public sealed class TrayApp : Form
         // Settings are reloaded every time so edits apply without a restart.
         var (settings, warning) = SettingsStore.Load();
         NotifyWarning(warning);
+        RefreshMenuHotkey(settings);
 
         var menu = new DestinationMenu(paths, move, settings, warning, _state,
             PasteEngine.CountCloudOnly(paths), Theme.IsDark(settings.Theme));
@@ -276,6 +355,8 @@ public sealed class TrayApp : Form
         _state.MarkUsed(destination.Path);
         _state.Save();
 
+        // A destination can force copy or move, whatever the clipboard says.
+        move = destination.EffectiveMove(move);
         var job = new Job { TargetLabel = destination.Label, Move = move };
         _jobs.Add(job);
         var progress = new Progress<PasteProgress>(p =>
@@ -320,6 +401,12 @@ public sealed class TrayApp : Form
         Log.Info($"{(result.Move ? "Moved" : "Copied")} to {result.TargetDir}: "
             + string.Join(", ", result.Items.GroupBy(i => i.Status).Select(g => $"{g.Count()} {g.Key.ToString().ToLowerInvariant()}")));
 
+        if (result.Items.Any(i => i.Status == ItemStatus.Done && i.Destination is not null))
+        {
+            _state.RecordPaste(result, job.TargetLabel);
+            _state.Save();
+        }
+
         if (result.Move && result.Ok)
         {
             ClearClipboardIfStill(paths);
@@ -359,12 +446,54 @@ public sealed class TrayApp : Form
         }
     }
 
+    // ---- undo -----------------------------------------------------------------------------------------------
+
+    /// <summary>Tray menu: take back the last paste. Copied items are deleted; cut items go back.</summary>
+    void UndoLastPaste()
+    {
+        var last = _state.LastPaste;
+        if (last is null)
+        {
+            return;
+        }
+        // One level of undo: the record goes first, so it can't be undone twice.
+        _state.ClearLastPaste();
+        _state.Save();
+
+        var paste = last.ToResult();
+        Task.Run(() => UndoEngine.Run(paste))
+            .ContinueWith(t => BeginInvoke(() => FinishUndo(last, t)), TaskScheduler.Default);
+    }
+
+    void FinishUndo(LastPaste last, Task<UndoResult> task)
+    {
+        if (task.IsFaulted)
+        {
+            var ex = task.Exception!.GetBaseException();
+            Log.Error("Undo failed", ex);
+            Balloon("Undo failed", ex.Message, true, () => OpenLog());
+            return;
+        }
+
+        var result = task.Result;
+        foreach (var item in result.Items.Where(i => i.Status is ItemStatus.Failed or ItemStatus.Partial))
+        {
+            Log.Error($"Undo {item.PastedPath}: {item.Status}: {item.Message}");
+        }
+        Log.Info($"Undo of the paste to {last.TargetDir}: "
+            + string.Join(", ", result.Items.GroupBy(i => i.Status).Select(g => $"{g.Count()} {g.Key.ToString().ToLowerInvariant()}")));
+
+        var report = Report.SummarizeUndo(result, last.TargetLabel);
+        Balloon(report.Title, report.Text, report.IsError, report.IsError ? () => OpenLog() : null);
+    }
+
     // ---- tray menu ------------------------------------------------------------------------------------------
 
     ContextMenuStrip BuildTrayMenu()
     {
         var menu = new ContextMenuStrip();
         menu.Items.Add(_cancelItem);
+        menu.Items.Add(_undoItem);
         menu.Items.Add("Add folder\u2026", null, (_, _) => AddFolder());
         menu.Items.Add("Open settings file", null, (_, _) => OpenSettingsFile());
         menu.Items.Add("Reload settings", null, (_, _) => ReloadSettings());
@@ -376,10 +505,16 @@ public sealed class TrayApp : Form
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Exit", null, (_, _) => Exit(ask: true));
         _cancelItem.Visible = false;
+        _undoItem.Visible = false;
 
         menu.Opening += (_, _) =>
         {
             var (settings, _) = SettingsStore.Load();
+            _undoItem.Visible = _state.LastPaste is not null;
+            if (_state.LastPaste is not null)
+            {
+                _undoItem.Text = $"Undo paste to {_state.LastPaste.TargetLabel}";
+            }
             int hidden = settings.Destinations.Count(d => _state.IsHidden(d.Path));
             _showHiddenItem.Visible = hidden > 0;
             _showHiddenItem.Text = $"Show hidden destinations ({hidden})";

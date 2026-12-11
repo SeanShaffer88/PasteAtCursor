@@ -14,6 +14,7 @@ public sealed class AppState
     [JsonPropertyName("recent")] public List<string> Recent { get; set; } = new();
     [JsonPropertyName("pinned")] public List<string> Pinned { get; set; } = new();
     [JsonPropertyName("hidden")] public List<string> Hidden { get; set; } = new();
+    [JsonPropertyName("lastPaste")] public LastPaste? LastPaste { get; set; }
 
     [JsonIgnore] public string? FilePath { get; private set; }
 
@@ -43,6 +44,10 @@ public sealed class AppState
         state.Recent ??= new();
         state.Pinned ??= new();
         state.Hidden ??= new();
+        if (state.LastPaste is not null)
+        {
+            state.LastPaste.Items ??= new();
+        }
         state.FilePath = path;
         return state;
     }
@@ -106,4 +111,58 @@ public sealed class AppState
     }
 
     public void ShowAllHidden() => Hidden.Clear();
+
+    /// <summary>
+    /// Remembers a finished paste so the tray menu can offer Undo. A paste that placed nothing
+    /// leaves the old record alone: there is nothing new to undo.
+    /// </summary>
+    public void RecordPaste(PasteResult result, string targetLabel)
+    {
+        var items = result.Items
+            .Where(i => i.Status == ItemStatus.Done && i.Destination is not null)
+            .Select(i => new LastPasteItem { Source = i.Source, Destination = i.Destination! })
+            .ToList();
+        if (items.Count == 0)
+        {
+            return;
+        }
+        LastPaste = new LastPaste
+        {
+            TargetDir = result.TargetDir,
+            TargetLabel = targetLabel,
+            Move = result.Move,
+            WhenUtc = DateTime.UtcNow,
+            Items = items
+        };
+    }
+
+    public void ClearLastPaste() => LastPaste = null;
+}
+
+/// <summary>One placed item of the last paste: where it came from and where it landed.</summary>
+public sealed class LastPasteItem
+{
+    [JsonPropertyName("source")] public string Source { get; set; } = "";
+    [JsonPropertyName("destination")] public string Destination { get; set; } = "";
+}
+
+/// <summary>The last finished paste. The app keeps one level of undo, like the tray menu offers.</summary>
+public sealed class LastPaste
+{
+    [JsonPropertyName("targetDir")] public string TargetDir { get; set; } = "";
+    [JsonPropertyName("targetLabel")] public string TargetLabel { get; set; } = "";
+    [JsonPropertyName("move")] public bool Move { get; set; }
+    [JsonPropertyName("whenUtc")] public DateTime WhenUtc { get; set; }
+    [JsonPropertyName("items")] public List<LastPasteItem> Items { get; set; } = new();
+
+    /// <summary>The paste as a result again, so the undo engine can work on it.</summary>
+    public PasteResult ToResult()
+    {
+        var result = new PasteResult { TargetDir = TargetDir, Move = Move };
+        foreach (var i in Items)
+        {
+            result.Items.Add(new ItemResult { Source = i.Source, Destination = i.Destination, Status = ItemStatus.Done });
+        }
+        return result;
+    }
 }

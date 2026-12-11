@@ -83,15 +83,23 @@ internal sealed class DestinationMenu : ContextMenuStrip
         {
             var entry = entries[i];
             var number = i < 9 ? $"{i + 1}   " : "     ";
+            var tags = new List<string>();
+            if (entry.Destination.ModeLabel is not null)
+            {
+                tags.Add(entry.Destination.ModeLabel);
+            }
+            if (entry.Tag == EntryTag.Pinned)
+            {
+                tags.Add("pinned");
+            }
+            else if (entry.Tag == EntryTag.Recent)
+            {
+                tags.Add("recent");
+            }
             var item = new ToolStripMenuItem(number + Escape(entry.Destination.Label))
             {
                 ToolTipText = entry.Destination.Name is null ? null : entry.Destination.Path,
-                ShortcutKeyDisplayString = entry.Tag switch
-                {
-                    EntryTag.Pinned => "pinned",
-                    EntryTag.Recent => "recent",
-                    _ => null
-                }
+                ShortcutKeyDisplayString = tags.Count > 0 ? string.Join(" · ", tags) : null
             };
             var dest = entry.Destination;
             item.Click += (_, _) => DestinationChosen?.Invoke(dest);

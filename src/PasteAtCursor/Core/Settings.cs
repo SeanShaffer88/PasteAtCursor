@@ -9,9 +9,19 @@ public sealed class Destination
     public string Path { get; set; } = "";
     public string? Name { get; set; }
 
+    /// <summary>"copy" or "move" when this folder always copies or always moves; null follows the clipboard.</summary>
+    public string? Mode { get; set; }
+
     /// <summary>The label shown in the menu: the name if set, otherwise the full path.</summary>
     [JsonIgnore]
     public string Label => string.IsNullOrWhiteSpace(Name) ? Path : Name.Trim();
+
+    /// <summary>Menu text for a forced mode ("always copy" / "always move"), or null when the clipboard decides.</summary>
+    [JsonIgnore]
+    public string? ModeLabel => Mode switch { "move" => "always move", "copy" => "always copy", _ => null };
+
+    /// <summary>True when the paste should move: a forced mode wins over the clipboard.</summary>
+    public bool EffectiveMove(bool clipboardMove) => Mode switch { "move" => true, "copy" => false, _ => clipboardMove };
 }
 
 /// <summary>The user's settings.json. The app reads it but never writes over it once it exists.</summary>
@@ -23,6 +33,13 @@ public sealed class Settings
     /// <summary>Menu colors: "system" (follow Windows), "light" or "dark".</summary>
     [JsonPropertyName("theme")]
     public string Theme { get; set; } = "system";
+
+    /// <summary>
+    /// Shortcut that opens the menu for the current clipboard, e.g. "ctrl+alt+v".
+    /// Empty or "none" turns it off. Parsed by <see cref="HotkeyGesture"/>.
+    /// </summary>
+    [JsonPropertyName("menuShortcut")]
+    public string MenuShortcut { get; set; } = "ctrl+alt+v";
 
     static readonly JsonSerializerOptions ReadOptions = new()
     {
@@ -51,13 +68,23 @@ public sealed class Settings
             var path = NormalizePath(d.Path);
             if (seen.Add(path))
             {
-                clean.Add(new Destination { Path = path, Name = string.IsNullOrWhiteSpace(d.Name) ? null : d.Name.Trim() });
+                clean.Add(new Destination
+                {
+                    Path = path,
+                    Name = string.IsNullOrWhiteSpace(d.Name) ? null : d.Name.Trim(),
+                    Mode = NormalizeMode(d.Mode)
+                });
             }
         }
         settings.Destinations = clean;
         settings.Theme = string.IsNullOrWhiteSpace(settings.Theme) ? "system" : settings.Theme.Trim().ToLowerInvariant();
+        settings.MenuShortcut = settings.MenuShortcut?.Trim().ToLowerInvariant() ?? "";
         return settings;
     }
+
+    /// <summary>"copy" or "move", normalized; anything else means the clipboard decides (null).</summary>
+    public static string? NormalizeMode(string? mode) =>
+        mode?.Trim().ToLowerInvariant() switch { "copy" => "copy", "move" => "move", _ => null };
 
     public static string NormalizePath(string path)
     {
@@ -80,8 +107,14 @@ public sealed class Settings
             { "name": "Example", "path": "C:\\Example\\Paste\\Here" }
           ],
 
+          // A destination can force copy or move, whatever the clipboard says:
+          // { "name": "Work", "path": "C:\\Work", "mode": "copy" }   ("mode" is "copy" or "move")
+
           // Menu colors: "system" (follow Windows), "light" or "dark".
-          "theme": "system"
+          "theme": "system",
+
+          // Shortcut that opens the menu for the current clipboard. "none" turns it off.
+          "menuShortcut": "ctrl+alt+v"
         }
 
         """;
@@ -121,6 +154,15 @@ public sealed class DestinationConverter : JsonConverter<Destination>
                             _ => throw new JsonException("\"name\" must be a string.")
                         };
                     }
+                    else if (string.Equals(prop, "mode", StringComparison.OrdinalIgnoreCase))
+                    {
+                        d.Mode = reader.TokenType switch
+                        {
+                            JsonTokenType.String => reader.GetString(),
+                            JsonTokenType.Null => null,
+                            _ => throw new JsonException("\"mode\" must be a string.")
+                        };
+                    }
                     else
                     {
                         reader.Skip();
@@ -134,14 +176,21 @@ public sealed class DestinationConverter : JsonConverter<Destination>
 
     public override void Write(Utf8JsonWriter writer, Destination value, JsonSerializerOptions options)
     {
-        if (value.Name is null)
+        if (value.Name is null && value.Mode is null)
         {
             writer.WriteStringValue(value.Path);
             return;
         }
         writer.WriteStartObject();
-        writer.WriteString("name", value.Name);
+        if (value.Name is not null)
+        {
+            writer.WriteString("name", value.Name);
+        }
         writer.WriteString("path", value.Path);
+        if (value.Mode is not null)
+        {
+            writer.WriteString("mode", value.Mode);
+        }
         writer.WriteEndObject();
     }
 }

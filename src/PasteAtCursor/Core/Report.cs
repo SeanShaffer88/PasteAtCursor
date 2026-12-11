@@ -33,6 +33,32 @@ public sealed record Report(string Title, string Text, bool IsError)
         return new Report("Some items weren't pasted", Clip(head + string.Join(" ", problems), suffix: " Click for the log."), true);
     }
 
+    /// <summary>A short result message for an undo, in the same style as a paste summary.</summary>
+    public static Report SummarizeUndo(UndoResult r, string destinationLabel)
+    {
+        int done = r.Count(ItemStatus.Done);
+        int partial = r.Count(ItemStatus.Partial), failed = r.Count(ItemStatus.Failed);
+
+        if (r.Canceled)
+        {
+            return new Report("Undo stopped", Clip($"{done + partial} of {r.Items.Count} items were undone."), false);
+        }
+        if (failed == 0 && partial == 0)
+        {
+            var text = done == 0
+                ? "Nothing to undo: the pasted items are already gone."
+                : r.Move
+                    ? $"Moved {Items(done)} back from {destinationLabel}."
+                    : $"Deleted {Items(done)} from {destinationLabel}.";
+            return new Report("Paste undone", Clip(text), false);
+        }
+
+        var problems = r.Items.Where(i => i.Status is ItemStatus.Failed or ItemStatus.Partial)
+            .Select(i => $"{Path.GetFileName(i.PastedPath.TrimEnd('\\', '/'))}: {i.Message}");
+        var head = $"Undid {Items(done + partial)}, {failed} failed" + (partial > 0 ? $", {partial} incomplete" : "") + ". ";
+        return new Report("Some items weren't undone", Clip(head + string.Join(" ", problems), suffix: " Click for the log."), true);
+    }
+
     static string Items(int n) => n == 1 ? "1 item" : $"{n} items";
 
     static string Clip(string text, string suffix = "")

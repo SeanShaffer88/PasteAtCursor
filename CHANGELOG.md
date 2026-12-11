@@ -5,6 +5,12 @@ The release workflow copies the section matching the tag into the GitHub release
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-11
+
+- **Per-destination copy or move**: a destination can carry `"mode": "copy"` or `"mode": "move"` in settings.json. The folder then always copies or always moves, whatever the clipboard says. The menu marks such folders "always copy" or "always move".
+- **Menu shortcut**: press Ctrl+Alt+V to open the menu for the current clipboard, without copying again. Press it again to close the menu. Change the key or turn it off with `"menuShortcut"` in settings.json. `"none"` turns it off.
+- **Undo the last paste**: after a paste, the tray menu offers "Undo paste to …". Copied items are deleted. Cut items move back to where they came from. An item whose old place is taken stays where it is. The summary names it.
+
 ## [1.1.0] - 2026-12-05
 
 - **Add folder…** in the tray menu: pick a folder in a dialog and it's added to settings.json for you. The file's comments and formatting are kept, duplicates are reported, and a settings file with errors is never touched.

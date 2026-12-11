@@ -63,6 +63,45 @@ public class SettingsTests
     }
 
     [Fact]
+    public void Parse_DestinationMode()
+    {
+        var s = Settings.Parse("""{ "destinations": [ { "path": "C:\\a", "mode": "Move" }, { "path": "C:\\b", "mode": " copy " }, "C:\\c" ] }""");
+        Assert.Equal("move", s.Destinations[0].Mode);
+        Assert.Equal("copy", s.Destinations[1].Mode);
+        Assert.Null(s.Destinations[2].Mode);
+    }
+
+    [Fact]
+    public void Parse_BadMode_FollowsClipboard()
+    {
+        var s = Settings.Parse("""{ "destinations": [ { "path": "C:\\a", "mode": "sometimes" } ] }""");
+        Assert.Null(s.Destinations[0].Mode);
+        Assert.Null(s.Destinations[0].ModeLabel);
+    }
+
+    [Fact]
+    public void Destination_ForcedModeWinsOverClipboard()
+    {
+        var copy = new Destination { Path = "x", Mode = "copy" };
+        var move = new Destination { Path = "x", Mode = "move" };
+        var free = new Destination { Path = "x" };
+        Assert.False(copy.EffectiveMove(clipboardMove: true));
+        Assert.True(move.EffectiveMove(clipboardMove: false));
+        Assert.True(free.EffectiveMove(clipboardMove: true));
+        Assert.False(free.EffectiveMove(clipboardMove: false));
+        Assert.Equal("always copy", copy.ModeLabel);
+        Assert.Equal("always move", move.ModeLabel);
+    }
+
+    [Fact]
+    public void Parse_MenuShortcut_DefaultsAndNormalizes()
+    {
+        Assert.Equal("ctrl+alt+v", Settings.Parse("{}").MenuShortcut);
+        Assert.Equal("ctrl+shift+p", Settings.Parse("""{ "menuShortcut": " Ctrl+Shift+P " }""").MenuShortcut);
+        Assert.Equal("", Settings.Parse("""{ "menuShortcut": "" }""").MenuShortcut);
+    }
+
+    [Fact]
     public void Parse_Theme_DefaultsAndNormalizes()
     {
         Assert.Equal("system", Settings.Parse("{}").Theme);
